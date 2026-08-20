@@ -1,0 +1,43 @@
+{
+  "schema_version": "0.1.0",
+  "input_id": "inp_ui_bug_vision_014",
+  "primary": {
+    "role": "user",
+    "content": [
+      { "type": "text", "text": "What is wrong with this settings screen?" },
+      {
+        "type": "image_ref",
+        "uri": "file://fixtures/settings-overflow.png",
+        "media_type": "image/png",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "instructions": [
+    {
+      "role": "system",
+      "content": [
+        {
+          "type": "text",
+          "text": "You are a UI QA assistant. Report severity and a concrete repro."
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art_settings_overflow",
+      "uri": "file://fixtures/settings-overflow.png",
+      "media_type": "image/png",
+      "filename": "settings-overflow.png",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+      "description": "Screenshot of settings page with clipped save button"
+    }
+  ],
+  "history_policy": { "mode": "none" },
+  "metadata": {
+    "eval_mode": "product_system",
+    "task": "multimodal.ui_defect_detection",
+    "modality": ["text", "image"]
+  }
+}

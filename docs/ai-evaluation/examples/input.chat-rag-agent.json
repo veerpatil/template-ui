@@ -1,0 +1,64 @@
+{
+  "schema_version": "0.1.0",
+  "input_id": "inp_orders_refund_001",
+  "primary": {
+    "role": "user",
+    "content": [
+      { "type": "text", "text": "Can I get a refund for order 1842?" }
+    ]
+  },
+  "instructions": [
+    {
+      "role": "system",
+      "content": [
+        {
+          "type": "text",
+          "text": "You are a support assistant. Be concise and cite policy when relevant."
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "role": "user",
+      "content": [{ "type": "text", "text": "I placed order 1842 last week." }]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        { "type": "text", "text": "I can look that up — what do you need help with?" }
+      ]
+    }
+  ],
+  "artifacts": [],
+  "bound_context": [
+    {
+      "id": "policy_refund_v3",
+      "source": "kb://policies/refunds",
+      "content": [
+        {
+          "type": "text",
+          "text": "Refunds are allowed within 30 days if the item is unused."
+        }
+      ]
+    }
+  ],
+  "tool_schemas": [
+    {
+      "name": "get_order",
+      "description": "Fetch order by id",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": { "type": "string" }
+        },
+        "required": ["order_id"]
+      }
+    }
+  ],
+  "history_policy": { "mode": "full" },
+  "metadata": {
+    "eval_mode": "model_capability",
+    "task": "customer_support.refund_eligibility"
+  }
+}

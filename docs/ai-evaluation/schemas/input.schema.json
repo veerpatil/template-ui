@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://redhat-data-and-ai.example/schemas/ai-evaluation/input.schema.json",
+  "title": "AI Evaluation Input",
+  "description": "Universal stimulus package presented to a system under test for one evaluation attempt. Draft v0.1.0 — see docs/ai-evaluation/input-definition.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "input_id", "primary"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0",
+      "description": "Schema version for this Input document."
+    },
+    "input_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identifier for reuse across runs and datasets."
+    },
+    "primary": {
+      "$ref": "#/$defs/message",
+      "description": "Focal request for this attempt (usually the latest user message or task statement)."
+    },
+    "instructions": {
+      "type": "array",
+      "description": "System/developer instructions bound as stimulus for this attempt (policy-gated by eval mode).",
+      "items": { "$ref": "#/$defs/message" }
+    },
+    "history": {
+      "type": "array",
+      "description": "Prior conversation turns included under history_policy.",
+      "items": { "$ref": "#/$defs/message" }
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Attached artifacts visible to the SUT (files, images, audio, tables).",
+      "items": { "$ref": "#/$defs/artifact" }
+    },
+    "bound_context": {
+      "type": "array",
+      "description": "Frozen retrieval, memory, or structured context bound into the stimulus for fairness or reproducibility.",
+      "items": { "$ref": "#/$defs/boundContext" }
+    },
+    "tool_schemas": {
+      "type": "array",
+      "description": "Tool/function schemas exposed to the SUT. Live tool execution belongs to Environment, not Input.",
+      "items": { "$ref": "#/$defs/toolSchema" }
+    },
+    "history_policy": {
+      "$ref": "#/$defs/historyPolicy"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Non-stimulus annotations (owner, source dataset, free-form notes). Must not contain content the SUT conditions on unless also represented above.",
+      "additionalProperties": true
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "Hash of the canonical serialization of stimulus fields (recommended)."
+    }
+  },
+  "$defs": {
+    "role": {
+      "type": "string",
+      "enum": ["user", "assistant", "system", "developer", "tool"]
+    },
+    "contentPart": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "text" },
+            "text": { "type": "string" }
+          },
+          "required": ["type", "text"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "image_ref" },
+            "uri": { "type": "string", "minLength": 1 },
+            "media_type": { "type": "string" },
+            "digest": { "type": "string" }
+          },
+          "required": ["type", "uri"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "audio_ref" },
+            "uri": { "type": "string", "minLength": 1 },
+            "media_type": { "type": "string" },
+            "digest": { "type": "string" }
+          },
+          "required": ["type", "uri"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "json" },
+            "data": {}
+          },
+          "required": ["type", "data"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "content"],
+      "properties": {
+        "role": { "$ref": "#/$defs/role" },
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/contentPart" }
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional speaker or tool name."
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "uri"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "uri": { "type": "string", "minLength": 1 },
+        "media_type": { "type": "string" },
+        "filename": { "type": "string" },
+        "digest": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "boundContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "content"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source": {
+          "type": "string",
+          "description": "Provenance URI or locator (e.g. kb://, doc id)."
+        },
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/contentPart" }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "toolSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "parameters": {
+          "type": "object",
+          "description": "JSON Schema for tool parameters.",
+          "additionalProperties": true
+        }
+      }
+    },
+    "historyPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["full", "last_k", "summary", "none"]
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Required when mode is last_k."
+        },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "mode": { "const": "last_k" } },
+            "required": ["mode"]
+          },
+          "then": { "required": ["k"] }
+        }
+      ]
+    }
+  }
+}
